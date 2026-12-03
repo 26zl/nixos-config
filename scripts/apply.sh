@@ -24,6 +24,8 @@ HOST="${1:-$(hostname)}"
 if [[ ! -f "$REPO/hosts/$HOST/host.nix" ]]; then
   known=""
   for dir in "$REPO"/hosts/*/; do
+    # skips directories without a host.nix and the pattern itself, which stays when nothing matches
+    [[ -f ${dir}host.nix ]] || continue
     known+=" $(basename "$dir")"
   done
   echo "No hosts/$HOST/host.nix in $REPO. Hosts here:${known:- none}" >&2

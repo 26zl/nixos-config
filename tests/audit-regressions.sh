@@ -245,6 +245,21 @@ fi
 [[ ! -e "$rollback_destination/managed.nix" ]] ||
   fail "apply.sh mirrored the repo for a host that does not exist"
 
+# The refusal names the hosts that exist, and says so when a clone has none yet.
+refusal="$(TEST_DST="$rollback_destination" PATH="$mock_bin:$PATH" \
+  bash "$rollback_source/scripts/apply.sh" no-such-host 2>&1 || true)"
+[[ $refusal == *"Hosts here: testhost"* ]] ||
+  fail "apply.sh does not list the existing hosts when it refuses an unknown one"
+fresh_clone="$fixture/fresh-clone"
+mkdir -p "$fresh_clone/scripts" "$fresh_clone/hosts"
+cp "$repo/.gitignore" "$fresh_clone/.gitignore"
+cp "$rollback_source/scripts/apply.sh" "$fresh_clone/scripts/apply.sh"
+touch "$fresh_clone/flake.nix" "$fresh_clone/configuration.nix" "$fresh_clone/hosts/README.md"
+refusal="$(TEST_DST="$rollback_destination" PATH="$mock_bin:$PATH" \
+  bash "$fresh_clone/scripts/apply.sh" no-such-host 2>&1 || true)"
+[[ $refusal == *"Hosts here: none"* ]] ||
+  fail "apply.sh lists a host in a clone that has no host directory"
+
 if TEST_DST="$rollback_destination" PATH="$mock_bin:$PATH" \
   bash "$rollback_source/scripts/apply.sh" testhost >/dev/null 2>&1; then
   fail "the rollback fixture unexpectedly succeeded"
