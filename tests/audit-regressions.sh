@@ -317,10 +317,13 @@ run_bootstrap() { # name
 }
 
 # Nothing names the locale: no installer configuration.nix, no earlier
-# deployment under /etc/nixos, and localectl fails.
+# deployment under /etc/nixos, and localectl fails. The only display
+# controller is a virtual one, which has no driver for bootstrap to pick.
 fake_machine bare 1 0000:00:01.0 0x1af4 0x1050
 bare_host="$fixture/machine-bare/clone/hosts/testbox/host.nix"
 if run_bootstrap bare; then
+  grep -Fq 'gpus = [ ];' "$bare_host" ||
+    fail "bootstrap writes a gpus list that lib/host.nix rejects when it finds no supported GPU"
   grep -Fq 'timeZone = "Europe/Oslo";' "$bare_host" ||
     fail "bootstrap does not fall back to timedatectl for the time zone"
   grep -Fq 'locale = "en_US.UTF-8";' "$bare_host" ||
@@ -333,6 +336,7 @@ fi
 
 # A graphical install whose formats follow the UI language: the installer
 # writes no LC_TIME, and on a first run no earlier deployment has one either.
+# The machine is a notebook with an Intel GPU next to an NVIDIA one.
 fake_machine laptop 10 0000:00:02.0 0x8086 0xa7a0 0000:01:00.0 0x10de 0x25a2
 laptop_host="$fixture/machine-laptop/clone/hosts/testbox/host.nix"
 mkdir -p "$fixture/machine-laptop/root/etc/nixos"
@@ -348,6 +352,12 @@ cat >"$fixture/machine-laptop/root/etc/nixos/configuration.nix" <<'EOF'
 }
 EOF
 if run_bootstrap laptop; then
+  grep -Fq 'gpus = [ "intel" "nvidia" ];' "$laptop_host" ||
+    fail "bootstrap does not list the GPUs it detected"
+  grep -Fq 'igpu = "PCI:0:2:0";' "$laptop_host" ||
+    fail "bootstrap does not write the integrated GPU's bus ID for PRIME offload"
+  grep -Fq 'nvidia = "PCI:1:0:0";' "$laptop_host" ||
+    fail "bootstrap does not write the NVIDIA GPU's bus ID for PRIME offload"
   grep -Fq 'timeZone = "Europe/London";' "$laptop_host" ||
     fail "bootstrap does not take the time zone from the installer's configuration.nix"
   grep -Fq 'locale = "en_GB.UTF-8";' "$laptop_host" ||

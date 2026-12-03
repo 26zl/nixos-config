@@ -108,7 +108,7 @@ detect_host() {
   local vendor device slot cpu form_factor="desktop" fingerprint=false windows=false
   local installer=/etc/nixos/configuration.nix
   local deployed=(/etc/nixos/hosts/*/host.nix)
-  local gpus=() nvidia_device=-1 nvidia_slot="" igpu_slot="" nvidia_legacy=false
+  local gpus=() gpu gpu_list="" nvidia_device=-1 nvidia_slot="" igpu_slot="" nvidia_legacy=false
   local time_zone locale regional keyboard state_version description
 
   case "$(awk -F': ' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo)" in
@@ -146,6 +146,10 @@ detect_host() {
   elif ((nvidia_device >= 0)); then
     echo "    NVIDIA GPU older than Maxwell: no packaged driver supports it, leaving it on nouveau" >&2
   fi
+  # no supported GPU (a virtual machine, a pre-Maxwell card) gives an empty list
+  for gpu in "${gpus[@]}"; do
+    gpu_list+="\"$gpu\" "
+  done
 
   is_laptop && form_factor=laptop
   # a reader that announces itself, or fprintd already running on this system
@@ -206,7 +210,7 @@ detect_host() {
 
   formFactor = "$form_factor"; # laptop | desktop
   cpu = "$cpu"; # intel | amd
-  gpus = [ $(printf '"%s" ' "${gpus[@]}")]; # any of intel, amd, nvidia
+  gpus = [ $gpu_list]; # any of intel, amd, nvidia
 EOF
     if [[ " ${gpus[*]} " == *" nvidia "* ]]; then
       echo "  nvidia = {"
