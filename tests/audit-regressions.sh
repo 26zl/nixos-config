@@ -273,6 +273,95 @@ fi
 [[ ! -d "$rollback_destination/.git" ]] ||
   fail "interrupted deploy did not restore the original Git state"
 
+# bootstrap.sh on fake machines: the paths it probes are redirected under a
+# fixture root and the commands it calls are stubbed, so nothing is built.
+bootstrap_bin="$fixture/bootstrap-bin"
+mkdir -p "$bootstrap_bin"
+bootstrap_stub() { # name line...
+  local name="$1"
+  shift
+  printf '%s\n' '#!/usr/bin/env bash' "$@" >"$bootstrap_bin/$name"
+  chmod +x "$bootstrap_bin/$name"
+}
+bootstrap_stub nix 'exit 0'
+bootstrap_stub nixos-generate-config 'echo "{ }"'
+bootstrap_stub nixos-version 'echo "26.11.20261113.0000000 (Test)"'
+bootstrap_stub getent 'echo "tester:x:1000:100:Test User,,,:/home/tester:/bin/bash"'
+bootstrap_stub timedatectl 'echo "Europe/Oslo"'
+bootstrap_stub localectl 'exit 1'
+
+fake_machine() { # name chassis-type [pci-slot vendor device]...
+  local machine="$fixture/machine-$1" device
+  mkdir -p "$machine/root/proc" "$machine/root/sys/class/dmi/id" "$machine/clone/scripts"
+  printf 'vendor_id\t: GenuineIntel\n' >"$machine/root/proc/cpuinfo"
+  echo "$2" >"$machine/root/sys/class/dmi/id/chassis_type"
+  shift 2
+  while (($# >= 3)); do
+    device="$machine/root/sys/bus/pci/devices/$1"
+    mkdir -p "$device"
+    echo 0x030000 >"$device/class"
+    echo "$2" >"$device/vendor"
+    echo "$3" >"$device/device"
+    shift 3
+  done
+  sed -E \
+    -e '/EUID -ne 0/s/.*/if false; then/' \
+    -e 's#(/sys/|/proc/cpuinfo|/etc/nixos|/etc/systemd|/boot/EFI|/var/lib/sbctl/keys)#"${TEST_ROOT}"\1#g' \
+    "$repo/scripts/bootstrap.sh" >"$machine/clone/scripts/bootstrap.sh"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"$machine/clone/scripts/apply.sh"
+  touch "$machine/clone/flake.nix"
+}
+run_bootstrap() { # name
+  TEST_ROOT="$fixture/machine-$1/root" SUDO_USER=tester PATH="$bootstrap_bin:$PATH" \
+    bash "$fixture/machine-$1/clone/scripts/bootstrap.sh" testbox </dev/null >/dev/null 2>&1
+}
+
+# Nothing names the locale: no installer configuration.nix, no earlier
+# deployment under /etc/nixos, and localectl fails.
+fake_machine bare 1 0000:00:01.0 0x1af4 0x1050
+bare_host="$fixture/machine-bare/clone/hosts/testbox/host.nix"
+if run_bootstrap bare; then
+  grep -Fq 'timeZone = "Europe/Oslo";' "$bare_host" ||
+    fail "bootstrap does not fall back to timedatectl for the time zone"
+  grep -Fq 'locale = "en_US.UTF-8";' "$bare_host" ||
+    fail "bootstrap does not fall back to the default locale"
+  grep -Fq 'keyboard = "us";' "$bare_host" ||
+    fail "bootstrap does not fall back to the default keyboard layout"
+else
+  fail "bootstrap stops when there is no installer configuration.nix and no earlier deployment"
+fi
+
+# A graphical install whose formats follow the UI language: the installer
+# writes no LC_TIME, and on a first run no earlier deployment has one either.
+fake_machine laptop 10 0000:00:02.0 0x8086 0xa7a0 0000:01:00.0 0x10de 0x25a2
+laptop_host="$fixture/machine-laptop/clone/hosts/testbox/host.nix"
+mkdir -p "$fixture/machine-laptop/root/etc/nixos"
+cat >"$fixture/machine-laptop/root/etc/nixos/configuration.nix" <<'EOF'
+{
+  time.timeZone = "Europe/London";
+  i18n.defaultLocale = "en_GB.UTF-8";
+  services.xserver.xkb = {
+    layout = "gb";
+    variant = "";
+  };
+  system.stateVersion = "26.05"; # Did you read the comment?
+}
+EOF
+if run_bootstrap laptop; then
+  grep -Fq 'timeZone = "Europe/London";' "$laptop_host" ||
+    fail "bootstrap does not take the time zone from the installer's configuration.nix"
+  grep -Fq 'locale = "en_GB.UTF-8";' "$laptop_host" ||
+    fail "bootstrap does not take the locale from the installer's configuration.nix"
+  grep -Fq 'regionalLocale = null;' "$laptop_host" ||
+    fail "bootstrap invents a regional locale the installer did not set"
+  grep -Fq 'keyboard = "gb";' "$laptop_host" ||
+    fail "bootstrap does not take the keyboard layout from the installer's configuration.nix"
+  grep -Fq 'stateVersion = "26.05";' "$laptop_host" ||
+    fail "bootstrap does not take stateVersion from the installer's configuration.nix"
+else
+  fail "bootstrap stops when the installer wrote no LC_TIME and no earlier deployment exists"
+fi
+
 if ((failures > 0)); then
   exit 1
 fi

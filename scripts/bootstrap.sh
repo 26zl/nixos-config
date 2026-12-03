@@ -87,11 +87,12 @@ is_laptop() {
 
 # The value of `name = "value";` in the given Nix files: the installer's
 # configuration.nix on a fresh system, or the host file of an earlier
-# deployment of this repository under /etc/nixos.
+# deployment of this repository under /etc/nixos. A file that does not exist
+# gives no value instead of an error, so the caller's next source applies.
 nix_setting() { # name file...
   local name="$1"
   shift
-  sed -n "s/^[[:space:]]*${name}[[:space:]]*=[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$@" 2>/dev/null | head -n 1
+  sed -n "s/^[[:space:]]*${name}[[:space:]]*=[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$@" 2>/dev/null | head -n 1 || true
 }
 
 # A double-quoted Nix string literal: backslashes, quotes and ${ escaped.
@@ -161,7 +162,7 @@ detect_host() {
   : "${time_zone:=Etc/UTC}"
   locale=$(nix_setting i18n.defaultLocale "$installer")
   [[ -n $locale ]] || locale=$(nix_setting locale "${deployed[@]}")
-  [[ -n $locale ]] || locale=$(localectl status 2>/dev/null | sed -n 's/.*LANG=//p' | head -n 1)
+  [[ -n $locale ]] || locale=$(localectl status 2>/dev/null | sed -n 's/.*LANG=//p' | head -n 1 || true)
   : "${locale:=en_US.UTF-8}"
   regional=$(nix_setting LC_TIME "$installer")
   [[ -n $regional ]] || regional=$(nix_setting regionalLocale "${deployed[@]}")
@@ -169,7 +170,7 @@ detect_host() {
   keyboard=$(nix_setting layout "$installer")
   [[ -n $keyboard ]] || keyboard=$(nix_setting keyboard "${deployed[@]}")
   [[ -n $keyboard ]] || keyboard=$(nix_setting console.keyMap "$installer")
-  [[ -n $keyboard ]] || keyboard=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: //p' | head -n 1)
+  [[ -n $keyboard ]] || keyboard=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: //p' | head -n 1 || true)
   : "${keyboard:=us}"
   state_version=$(nix_setting system.stateVersion "$installer")
   [[ -n $state_version ]] || state_version=$(nix_setting stateVersion "${deployed[@]}")
