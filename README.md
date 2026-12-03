@@ -299,7 +299,7 @@ The hardening and several structure ideas were distilled — and adapted to a
 - **[Athena-OS/athena-nix](https://github.com/Athena-OS/athena-nix)** — security /
   pentesting tooling reference
 - **[mikeroyal/NixOS-Guide](https://github.com/mikeroyal/NixOS-Guide)** — general reference
-- **[26zl/fedora-44-kde-setup](https://github.com/26zl/fedora-44-kde-setup)** — starship
+- **[26zl/fedora-kde-setup](https://github.com/26zl/fedora-kde-setup)** — starship
   theme, shell aliases, VPN-aware resolved settings, hardware detection and the CI
   workflow patterns
 
