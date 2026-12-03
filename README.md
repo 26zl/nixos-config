@@ -250,7 +250,7 @@ bootctl status      # Secure Boot: enabled (user)
 ```
 
 To opt out entirely: set `secureBoot = false;` in the host file, rebuild, and
-disable Secure Boot in the firmware. Full runbook also lives in `secureboot.nix`.
+disable Secure Boot in the firmware.
 
 ## Dotfiles on other systems
 

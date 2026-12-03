@@ -28,7 +28,7 @@ in
     ./hardening.nix
   ]
   # Secure Boot (lanzaboote); on by default, opt out per host with
-  # `secureBoot = false`. Runbook in secureboot.nix / README.
+  # `secureBoot = false`. Runbook in the README.
   ++ lib.optional host.secureBoot ./secureboot.nix;
 
   # Invariants that must survive every later edit. Assertions see the merged,
