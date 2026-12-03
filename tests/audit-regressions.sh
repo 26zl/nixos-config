@@ -20,6 +20,9 @@ fi
 for workflow in check.yml secret-scan.yml shellcheck.yml; do
   grep -Fq 'branches: ["**"]' "$repo/.github/workflows/$workflow" ||
     fail "$workflow does not cover branch names containing slashes"
+  push_filter="$(grep -A1 '^  push:' "$repo/.github/workflows/$workflow" | tail -n 1 || true)"
+  [[ $push_filter == *'branches: ["main"]'* ]] ||
+    fail "$workflow does not limit its push trigger to main, so a pull request commit runs twice"
   grep -Fq 'cancel-in-progress: true' "$repo/.github/workflows/$workflow" ||
     fail "$workflow keeps running after a newer commit supersedes it"
 done
