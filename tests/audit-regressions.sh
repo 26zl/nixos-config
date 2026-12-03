@@ -118,7 +118,7 @@ grep -Fq "$expected_hardware_move" \
   "$repo/scripts/bootstrap.sh" ||
   fail "bootstrap does not replace hardware configuration atomically"
 grep -Fq 'flakePath = $(nix_string "$REPO");' "$repo/scripts/bootstrap.sh" ||
-  fail "bootstrap does not record the clone path for programs.nh"
+  fail "bootstrap does not write flakePath, which lib/host.nix requires"
 grep -Fq '"$REPO/scripts/apply.sh" "$HOST"' "$repo/scripts/bootstrap.sh" ||
   fail "bootstrap does not route the build through apply.sh"
 if grep -Fq -- '--flake "path:${REPO}' "$repo/scripts/bootstrap.sh"; then

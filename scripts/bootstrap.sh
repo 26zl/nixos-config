@@ -237,7 +237,7 @@ EOF
   regionalLocale = $(if [[ -n $regional ]]; then nix_string "$regional"; else echo null; fi);
   keyboard = $(nix_string "$keyboard"); # console keymap and X11 layout
 
-  # This clone, for \`nh os switch\`.
+  # Where this clone lives. Rebuilds use the /etc/nixos mirror, not this path.
   flakePath = $(nix_string "$REPO");
 }
 EOF
