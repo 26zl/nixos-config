@@ -53,8 +53,10 @@
     # TTY line disciplines are a recurring local-privesc surface; never autoload.
     "dev.tty.ldisc_autoload" = 0;
 
-    # ptrace/eBPF/perf restricted to root — gdb attach-by-pid, bpftrace and perf
-    # need sudo now; relax the matching line if that gets in the way.
+    # ptrace and eBPF restricted to root — gdb attach-by-pid and bpftrace need
+    # sudo; relax the matching line if that gets in the way. Mainline kernels
+    # treat perf level 3 as 2: kernel and system-wide profiling need sudo, perf
+    # on your own processes does not.
     "kernel.yama.ptrace_scope" = 1;
     "kernel.unprivileged_bpf_disabled" = 1;
     "net.core.bpf_jit_harden" = 2;

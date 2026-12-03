@@ -69,7 +69,7 @@ in
     auto-optimise-store = true;
     # Only root is trusted: a trusted user can set substituters and sign-off
     # settings that amount to passwordless root, which would contradict the
-    # sudo-password assertion below.
+    # sudo-password assertion above.
     trusted-users = [ "root" ];
     # Keep dev-shell dependencies alive across garbage collection (nix-direnv).
     keep-outputs = true;
