@@ -105,9 +105,11 @@ jobs:
 
             The system closure was built from these inputs on the runner before
             this pull request was opened, so the update is known to be safe to
-            apply. Review the input diff below, then merge and rebuild.
+            apply. Review the `flake.lock` diff, then merge and rebuild.
 
-            Note that pull requests opened with the default workflow token do
-            not start further workflow runs; the build above is the check.
+            The other checks do not run here by themselves: GitHub holds the
+            runs of a pull request opened with the default workflow token and
+            marks them failed when it is merged or closed. The build above is
+            the check; close and reopen this pull request to run the others too.
           labels: automation
           add-paths: flake.lock
