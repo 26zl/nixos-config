@@ -208,7 +208,7 @@ in
   # auditd stays off: with no rule set it records nothing actionable while running
   # a privileged daemon. Enable it together with security.audit.rules if a trail is needed.
   security.auditd.enable = false;
-  services.clamav.updater.enable = true; # keep on-demand scanner definitions current: clamscan / clamdscan
+  services.clamav.updater.enable = true; # keep on-demand clamscan definitions current
 
   # Mesh + on-demand VPN alongside Mullvad.
   services.tailscale.enable = true;

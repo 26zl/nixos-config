@@ -13,7 +13,7 @@
 }:
 
 {
-  # Block kexec and runtime kernel-image tampering; there is no disk-backed swap.
+  # Block kexec and runtime kernel-image tampering; this also disables hibernation.
   security.protectKernelImage = true;
 
   # Heap/allocator hardening.
