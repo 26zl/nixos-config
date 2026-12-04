@@ -28,7 +28,7 @@ in
     ./hardening.nix
   ]
   # Secure Boot (lanzaboote); on by default, opt out per host with
-  # `secureBoot = false`. Runbook in secureboot.nix / README.
+  # `secureBoot = false`. Runbook in the README.
   ++ lib.optional host.secureBoot ./secureboot.nix;
 
   # Invariants that must survive every later edit. Assertions see the merged,
@@ -69,7 +69,7 @@ in
     auto-optimise-store = true;
     # Only root is trusted: a trusted user can set substituters and sign-off
     # settings that amount to passwordless root, which would contradict the
-    # sudo-password assertion below.
+    # sudo-password assertion above.
     trusted-users = [ "root" ];
     # Keep dev-shell dependencies alive across garbage collection (nix-direnv).
     keep-outputs = true;
@@ -208,7 +208,7 @@ in
   # auditd stays off: with no rule set it records nothing actionable while running
   # a privileged daemon. Enable it together with security.audit.rules if a trail is needed.
   security.auditd.enable = false;
-  services.clamav.updater.enable = true; # keep on-demand scanner definitions current: clamscan / clamdscan
+  services.clamav.updater.enable = true; # keep on-demand clamscan definitions current
 
   # Mesh + on-demand VPN alongside Mullvad.
   services.tailscale.enable = true;

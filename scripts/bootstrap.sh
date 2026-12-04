@@ -87,11 +87,12 @@ is_laptop() {
 
 # The value of `name = "value";` in the given Nix files: the installer's
 # configuration.nix on a fresh system, or the host file of an earlier
-# deployment of this repository under /etc/nixos.
+# deployment of this repository under /etc/nixos. A file that does not exist
+# gives no value instead of an error, so the caller's next source applies.
 nix_setting() { # name file...
   local name="$1"
   shift
-  sed -n "s/^[[:space:]]*${name}[[:space:]]*=[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$@" 2>/dev/null | head -n 1
+  sed -n "s/^[[:space:]]*${name}[[:space:]]*=[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$@" 2>/dev/null | head -n 1 || true
 }
 
 # A double-quoted Nix string literal: backslashes, quotes and ${ escaped.
@@ -107,7 +108,7 @@ detect_host() {
   local vendor device slot cpu form_factor="desktop" fingerprint=false windows=false
   local installer=/etc/nixos/configuration.nix
   local deployed=(/etc/nixos/hosts/*/host.nix)
-  local gpus=() nvidia_device=-1 nvidia_slot="" igpu_slot="" nvidia_legacy=false
+  local gpus=() gpu gpu_list="" nvidia_device=-1 nvidia_slot="" igpu_slot="" nvidia_legacy=false
   local time_zone locale regional keyboard state_version description
 
   case "$(awk -F': ' '/^vendor_id/ { print $2; exit }' /proc/cpuinfo)" in
@@ -145,6 +146,10 @@ detect_host() {
   elif ((nvidia_device >= 0)); then
     echo "    NVIDIA GPU older than Maxwell: no packaged driver supports it, leaving it on nouveau" >&2
   fi
+  # no supported GPU (a virtual machine, a pre-Maxwell card) gives an empty list
+  for gpu in "${gpus[@]}"; do
+    gpu_list+="\"$gpu\" "
+  done
 
   is_laptop && form_factor=laptop
   # a reader that announces itself, or fprintd already running on this system
@@ -161,7 +166,7 @@ detect_host() {
   : "${time_zone:=Etc/UTC}"
   locale=$(nix_setting i18n.defaultLocale "$installer")
   [[ -n $locale ]] || locale=$(nix_setting locale "${deployed[@]}")
-  [[ -n $locale ]] || locale=$(localectl status 2>/dev/null | sed -n 's/.*LANG=//p' | head -n 1)
+  [[ -n $locale ]] || locale=$(localectl status 2>/dev/null | sed -n 's/.*LANG=//p' | head -n 1 || true)
   : "${locale:=en_US.UTF-8}"
   regional=$(nix_setting LC_TIME "$installer")
   [[ -n $regional ]] || regional=$(nix_setting regionalLocale "${deployed[@]}")
@@ -169,7 +174,7 @@ detect_host() {
   keyboard=$(nix_setting layout "$installer")
   [[ -n $keyboard ]] || keyboard=$(nix_setting keyboard "${deployed[@]}")
   [[ -n $keyboard ]] || keyboard=$(nix_setting console.keyMap "$installer")
-  [[ -n $keyboard ]] || keyboard=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: //p' | head -n 1)
+  [[ -n $keyboard ]] || keyboard=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: //p' | head -n 1 || true)
   : "${keyboard:=us}"
   state_version=$(nix_setting system.stateVersion "$installer")
   [[ -n $state_version ]] || state_version=$(nix_setting stateVersion "${deployed[@]}")
@@ -205,7 +210,7 @@ detect_host() {
 
   formFactor = "$form_factor"; # laptop | desktop
   cpu = "$cpu"; # intel | amd
-  gpus = [ $(printf '"%s" ' "${gpus[@]}")]; # any of intel, amd, nvidia
+  gpus = [ $gpu_list]; # any of intel, amd, nvidia
 EOF
     if [[ " ${gpus[*]} " == *" nvidia "* ]]; then
       echo "  nvidia = {"
@@ -232,7 +237,7 @@ EOF
   regionalLocale = $(if [[ -n $regional ]]; then nix_string "$regional"; else echo null; fi);
   keyboard = $(nix_string "$keyboard"); # console keymap and X11 layout
 
-  # This clone, for \`nh os switch\`.
+  # Where this clone lives. Rebuilds use the /etc/nixos mirror, not this path.
   flakePath = $(nix_string "$REPO");
 }
 EOF
