@@ -153,7 +153,7 @@ detect_host() {
     fingerprint=true
   fi
   # Windows on the same ESP (systemd-boot lists it); a second disk needs a manual edit
-  find /boot/EFI -maxdepth 3 -iname bootmgfw.efi 2>/dev/null | grep -q . && windows=true
+  grep -q . < <(find /boot/EFI -maxdepth 3 -iname bootmgfw.efi 2>/dev/null) && windows=true
 
   time_zone=$(nix_setting time.timeZone "$installer")
   [[ -n $time_zone ]] || time_zone=$(nix_setting timeZone "${deployed[@]}")
