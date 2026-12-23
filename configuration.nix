@@ -187,6 +187,8 @@ in
     rootless = {
       enable = true;
       setSocketVariable = true;
+      # The rootless daemon reads its own settings, not daemon.settings below.
+      daemon.settings.ip = "127.0.0.1";
     };
     # Published ports bind to loopback unless a container names an address, so
     # `-p 8080:80` does not expose the container past the firewall on every interface.
